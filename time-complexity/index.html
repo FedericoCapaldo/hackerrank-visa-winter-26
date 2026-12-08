@@ -290,12 +290,14 @@ boolean foundInSet = set.contains(target);`, 'values = set(a)\nfound = target in
 };
 
 const codeLanguages = ['JavaScript', 'Java', 'Python'];
+let selectedCodeLanguage = 0;
 function codeExamples(javascript, example) {
  const [java, python] = translatedExamples[example];
  const javaCollection = {array: 'ArrayList<Integer> a', map: 'HashMap<Integer, Integer> map', set: 'HashSet<Integer> set'}[example.split('-')[0]];
  return [javascript, javaCollection ? `// Assume ${javaCollection}.\n${java}` : java, python];
 }
-function renderCode(examples, id, selected = 0, open = false) {
+function renderCode(examples, id, open = false) {
+ const selected = selectedCodeLanguage;
  return `<details ${open ? 'open' : ''}><summary>View implementation</summary>
  <div class="controls code-languages" role="tablist" aria-label="Implementation language">
  ${codeLanguages.map((language, index) => `<button type="button" role="tab" id="${id}-tab-${index}" aria-controls="${id}-code-${index}" aria-selected="${index === selected}" tabindex="${index === selected ? 0 : -1}" data-code-language="${index}">${language}</button>`).join('')}
@@ -309,13 +311,14 @@ function formatExample(source, index) {
  return escaped.replace(/\b(function|const|let|return|if|else|for|while|new|true|false|of)\b/g, '<span class="kw">$1</span>');
 }
 function selectCodeLanguage(button) {
- const details = button.closest('details');
- $$('[data-code-language]', details).forEach(tab => {
-  tab.setAttribute('aria-selected', tab === button);
-  tab.tabIndex = tab === button ? 0 : -1;
+ selectedCodeLanguage = Number(button.dataset.codeLanguage);
+ $$('[data-code-language]').forEach(tab => {
+  const selected = Number(tab.dataset.codeLanguage) === selectedCodeLanguage;
+  tab.setAttribute('aria-selected', selected);
+  tab.tabIndex = selected ? 0 : -1;
  });
- $$('[data-code-panel]', details).forEach(panel => {
-  panel.hidden = panel.dataset.codePanel !== button.dataset.codeLanguage;
+ $$('[data-code-panel]').forEach(panel => {
+  panel.hidden = Number(panel.dataset.codePanel) !== selectedCodeLanguage;
  });
 }
 document.addEventListener('click', event => {
@@ -348,7 +351,7 @@ function player(root,build,{extra='',random=true,change=null}={}){
  let frames=[],idx=0,timer=null,data=null,seed=0
  const q=s=>$(s,root);const stop=()=>{clearTimeout(timer);timer=null;q('.play').textContent='Play'}
  let lastIdx=-1;function draw(){const f=frames[idx];if(!f)return;const stage=q('.stage'),old=new Set($$('[data-flow-path]',stage).map(el=>el.dataset.flowPath));stage.innerHTML=f.html;const duration=Math.min(480,[1100,700,360,150,45][+q('.speed').value-1]*.8);if(idx===lastIdx+1){const incoming=$$('[data-flow-path]',stage).filter(el=>!old.has(el.dataset.flowPath));for(const [i,el] of incoming.entries()){const part=duration/incoming.length;el.style.setProperty('--draw-time',part+'ms');el.style.setProperty('--draw-delay',i*part+'ms');el.classList.add('flow-draw');}for(const el of $$('[data-flow-reveal]',stage)){if(!old.has(el.dataset.flowReveal)){el.style.setProperty('--draw-time',duration+'ms');el.classList.add('flow-reveal');}}}lastIdx=idx;q(':scope > .metrics').innerHTML=metric('Input size',data.n)+metric(data.unit||'Operations',f.count)+metric('Complexity',data.complexity)+(f.metrics||'');q('.status').textContent=f.msg;q('.seek').value=idx;q('.prev').disabled=idx===0;q('.next').disabled=idx===frames.length-1}
- function rebuild(){stop();idx=0;lastIdx=-1;data=build(root,seed);frames=data.frames;q('.seek').max=frames.length-1;const source=q('.source'),selected=source.querySelector('[aria-selected="true"]');source.innerHTML=renderCode(data.code, root.id, Number(selected?.dataset.codeLanguage ?? 0), source.querySelector('details')?.open);draw()}
+ function rebuild(){stop();idx=0;lastIdx=-1;data=build(root,seed);frames=data.frames;q('.seek').max=frames.length-1;const source=q('.source');source.innerHTML=renderCode(data.code, root.id, source.querySelector('details')?.open);draw()}
  function tick(){if(idx>=frames.length-1){stop();return}idx++;draw();if(idx>=frames.length-1){stop();return}timer=setTimeout(tick,[1100,700,360,150,45][+q('.speed').value-1])}
  q('.play').onclick=()=>{if(timer!==null){stop();return}if(idx===frames.length-1){idx=0;draw()}q('.play').textContent='Pause';timer=setTimeout(tick,0)};q('.next').onclick=()=>{stop();idx=Math.min(idx+1,frames.length-1);draw()};q('.prev').onclick=()=>{stop();idx=Math.max(0,idx-1);draw()};q('.reset').onclick=()=>{stop();idx=0;draw()};q('.seek').oninput=e=>{stop();idx=+e.target.value;draw()};if(q('.shuffle'))q('.shuffle').onclick=()=>{seed++;rebuild()};q('.speed').oninput=e=>e.target.nextElementSibling.value=e.target.value
  q('.settings').addEventListener('input',e=>{if(e.target.matches('input[type=range]'))e.target.nextElementSibling.value=e.target.value;if(change)change(root,e);rebuild()});rebuild();players.push({stop});return {rebuild,root}
